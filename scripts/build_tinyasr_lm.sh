@@ -78,13 +78,16 @@ git -C "$WORK/dk" checkout --quiet "$UPSTREAM_REV"
 rm -rf "$WORK/dk_fz"
 cp -r "$WORK/dk" "$WORK/dk_fz"
 rm -rf "$WORK/dk_fz/.git"
+# The patch file uses paths like dk/src/model.rs -> dk_fz/src/model.rs, so it must
+# be applied with -p1 inside dk_fz (the target copy).
 if [ ! -f "$WORK/dk_fz/.fusion_applied" ]; then
-  (cd "$WORK" && patch -p0 --batch < "$PATCH")
+  patch -p1 -d "$WORK/dk_fz" --batch --forward < "$PATCH"
+  grep -q "Fusion" "$WORK/dk_fz/src/model.rs" || { echo "ERROR: TinyASR LM fusion patch did not apply"; exit 4; }
   touch "$WORK/dk_fz/.fusion_applied"
 fi
 
 # --- 3. klm shim -------------------------------------------------------------
-g++ -O2 -fPIC -std=c++17 -w -I"$KL" -I"$KL/util" -c "$SHIM" -o "$WORK/klm/klm_shim.o"
+g++ -O2 -fPIC -std=c++17 -w -DKENLM_MAX_ORDER=6 -I"$KL" -I"$KL/util" -c "$SHIM" -o "$WORK/klm/klm_shim.o"
 ar rcs "$WORK/klm/libklmshim.a" "$WORK/klm/klm_shim.o"
 
 # --- 4. model's tbench_fz CLI ------------------------------------------------
