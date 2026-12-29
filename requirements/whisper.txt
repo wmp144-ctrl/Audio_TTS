@@ -1,0 +1,8 @@
+# Runtime: Faster-Whisper / CTranslate2 (Whisper, Taraneh-W*, BuzzASR, C1Tech, Nava)
+# transformers + torch are only used for the one-time HF -> CTranslate2 conversion.
+faster-whisper>=1.1.0
+ctranslate2>=4.5.0
+transformers>=4.45.0,<6
+torch>=2.3.0
+soundfile>=0.12
+numpy>=1.24

@@ -1,0 +1,4 @@
+# Runtime: ONNX Runtime (Shenava FastConformer 115M fp16 export)
+onnxruntime>=1.18
+numpy>=1.24
+soundfile>=0.12
