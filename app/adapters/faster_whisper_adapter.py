@@ -24,9 +24,11 @@ from app.adapters.base import AdapterError, BaseAdapter
 
 def _ensure_ct2(model_dir: Path, cuda: bool, progress) -> Path:
     if (model_dir / "model.bin").exists():
+        _ensure_tokenizer_json(model_dir, model_dir) if not (model_dir / "tokenizer.json").exists() else None
         return model_dir
     cache = model_dir / "_ct2_cache"
     if (cache / "model.bin").exists():
+        _ensure_tokenizer_json(model_dir, cache)
         return cache
     if cache.exists():
         shutil.rmtree(cache, ignore_errors=True)
@@ -50,7 +52,31 @@ def _ensure_ct2(model_dir: Path, cuda: bool, progress) -> Path:
         raise AdapterError(f"تبدیل وزن‌ها به CTranslate2 ناموفق بود: {exc}") from exc
     if not (cache / "model.bin").exists():
         raise AdapterError("تبدیل CTranslate2 فایل model.bin تولید نکرد.")
+    _ensure_tokenizer_json(model_dir, cache)
     return cache
+
+
+def _ensure_tokenizer_json(model_dir: Path, ct2_dir: Path) -> None:
+    """Make sure the CT2 directory has tokenizer.json.
+
+    faster-whisper only reads a local tokenizer.json; when it is missing (e.g.
+    Taraneh checkpoints ship vocab.json + merges.txt only) faster-whisper tries
+    to download the stock Whisper tokenizer from Hugging Face, which fails in
+    offline mode. Build tokenizer.json locally from the checkpoint files.
+    """
+    if (ct2_dir / "tokenizer.json").exists():
+        return
+    target = ct2_dir / "tokenizer.json"
+    try:
+        from transformers import AutoTokenizer  # type: ignore
+
+        tok = AutoTokenizer.from_pretrained(str(model_dir), use_fast=True)
+        tok.save_pretrained(str(ct2_dir))
+    except Exception as exc:  # noqa: BLE001
+        if not target.exists():
+            raise AdapterError(f"ساخت tokenizer.json از فایل‌های مدل ناموفق بود: {exc}") from exc
+    if not target.exists():
+        raise AdapterError("فایل tokenizer.json برای Faster-Whisper ساخته نشد.")
 
 
 class _FasterWhisperBase(BaseAdapter):
@@ -88,6 +114,12 @@ class _FasterWhisperBase(BaseAdapter):
         return {"text": text, "meta": meta}
 
     # ------------------------------------------------------------------ helpers
+    @staticmethod
+    def _read_audio(audio_wav: str):
+        from app.audio.decode import read_wav16k
+
+        return read_wav16k(audio_wav).astype("float32")
+
     def _transcribe_longform(self, model, audio_wav: str) -> tuple[str, dict]:
         params = self.params
         beam_size = int(params.get("beam_size", 5) or 5)
@@ -98,9 +130,12 @@ class _FasterWhisperBase(BaseAdapter):
             vad_filter=vad, condition_on_previous_text=False,
             repetition_penalty=rep_pen, no_repeat_ngram_size=3,
         )
+        # The audio is already decoded to 16 kHz mono PCM by the runner (ffmpeg).
+        # Passing float32 samples avoids faster-whisper's own PyAV decode path.
+        samples = self._read_audio(audio_wav)
         self.progress(0.3, "تشخیص گفتار ...")
         try:
-            segments, info = model.transcribe(audio_wav, **kwargs)
+            segments, info = model.transcribe(samples, **kwargs)
             parts: list[str] = []
             for seg in segments:
                 parts.append(seg.text.strip())
@@ -117,7 +152,7 @@ class _FasterWhisperBase(BaseAdapter):
             self.progress(0.25 + 0.7 * (i / max(1, len(chunks))), f"تشخیص گفتار قطعه {i + 1} از {len(chunks)} ...")
             try:
                 segments, _info = model.transcribe(
-                    chunk.wav_path, language="fa", task="transcribe", beam_size=1, best_of=1,
+                    self._read_audio(chunk.wav_path), language="fa", task="transcribe", beam_size=1, best_of=1,
                     temperature=0.0, without_timestamps=True, condition_on_previous_text=False,
                     vad_filter=False, repetition_penalty=1.0,
                 )

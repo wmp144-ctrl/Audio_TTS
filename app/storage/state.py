@@ -54,6 +54,16 @@ class StateStore:
 
     def set(self, model_id: str, **fields: Any) -> dict[str, Any]:
         with self._lock:
+            # Merge the latest on-disk entries for other models first, so two
+            # running instances do not overwrite each other's status updates.
+            try:
+                disk = json.loads(self._path.read_text(encoding="utf-8"))
+                if isinstance(disk, dict):
+                    for key, value in disk.items():
+                        if key != model_id and isinstance(value, dict):
+                            self._data[key] = value
+            except (OSError, ValueError):
+                pass
             entry = self._data.setdefault(model_id, {})
             entry.update(fields)
             entry["updated_at"] = time.time()

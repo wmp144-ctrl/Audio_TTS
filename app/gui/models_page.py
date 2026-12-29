@@ -32,6 +32,7 @@ class _Row:
     btn_test: QPushButton
     btn_remove: QPushButton
     btn_source: QPushButton
+    btn_cancel: QPushButton
     task: TaskRunner
     busy: str = ""  # "", "download", "install", "test"
 
@@ -127,6 +128,9 @@ class ModelsPage(QWidget):
         btn_test = QPushButton("تست اجرا")
         btn_remove = QPushButton("حذف مدل", objectName="danger")
         btn_source = QPushButton("صفحه رسمی مدل")
+        btn_cancel = QPushButton("لغو")
+        btn_cancel.setVisible(False)
+        btns.addWidget(btn_cancel)
         btns.addWidget(btn_download)
         btns.addWidget(btn_install)
         btns.addWidget(btn_test)
@@ -140,8 +144,9 @@ class ModelsPage(QWidget):
             model=model, frame=frame, lbl_name=lbl_name, lbl_desc=lbl_desc, lbl_meta=lbl_meta,
             lbl_status=lbl_status, lbl_note=lbl_note, progress=progress,
             btn_download=btn_download, btn_install=btn_install, btn_test=btn_test,
-            btn_remove=btn_remove, btn_source=btn_source, task=task,
+            btn_remove=btn_remove, btn_source=btn_source, btn_cancel=btn_cancel, task=task,
         )
+        btn_cancel.clicked.connect(task.cancel)
         btn_download.clicked.connect(lambda: self._start_operation(model.id, "download"))
         btn_install.clicked.connect(lambda: self._start_operation(model.id, "install"))
         btn_test.clicked.connect(lambda: self._start_operation(model.id, "test"))
@@ -221,15 +226,9 @@ class ModelsPage(QWidget):
         row.task.start(fn)
 
     def _set_buttons(self, row: _Row, running: bool, kind: str = "") -> None:
-        for b in (row.btn_download, row.btn_install, row.btn_test, row.btn_remove):
+        for b in (row.btn_download, row.btn_install, row.btn_test, row.btn_remove, row.btn_source):
             b.setEnabled(not running)
-        if running:
-            row.btn_cancel = getattr(row, "btn_cancel", None)
-            if row.btn_cancel is None:
-                row.btn_cancel = QPushButton("لغو")
-                row.btn_cancel.clicked.connect(lambda mid=row.model.id: self.rows[mid].task.cancel())
-                row.btn_test.parentWidget().layout().itemAt(row.btn_test.parentWidget().layout().count() - 1).layout().insertWidget(0, row.btn_cancel)
-            row.btn_cancel.setVisible(True)
+        row.btn_cancel.setVisible(running)
 
     @Slot(float, str)
     def _on_progress(self, model_id: str, value: float, message: str) -> None:
@@ -243,9 +242,7 @@ class ModelsPage(QWidget):
     def _finish_row(self, model_id: str) -> None:
         row = self.rows[model_id]
         row.busy = ""
-        cancel_btn = getattr(row, "btn_cancel", None)
-        if cancel_btn is not None:
-            cancel_btn.setVisible(False)
+        row.btn_cancel.setVisible(False)
         row.progress.setVisible(False)
         self.refresh()
         if self.on_changed:

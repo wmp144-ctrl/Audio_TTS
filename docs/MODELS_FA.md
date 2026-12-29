@@ -23,6 +23,17 @@
 | 17 | Taraneh-Q1.7B | `areffarhadi/Taraneh-Q1.7B` (HF) | qwen | ~۳.۹ GB | هر دو | همان روش |
 | 18 | Nava (Nimruz) | `Nimruz/Nava-ct2` (HF، نسخه رسمی CTranslate2 مدل `Nimruz/Nava`) | whisper | ~۱.۶ GB | هر دو | Whisper Large-v3-Turbo تنظیم‌شده روی فارسی؛ برش در سکوت تا ۲۹ ثانیه، زبان `fa` اجباری |
 
+## وضعیت آزمون مدل‌ها در این مخزن
+
+در محیط توسعه (لینوکس CPU) این ۱۱ مدل با دانلود و اجرای واقعی «آماده» شدند: Whisper Small، Nava، Taraneh-WMedium، Qwen3-ASR 0.6B، Taraneh-Q0.6B، Nemotron ASR Streaming Persian، Persian Zipformer، Shenava Koochik v1.0، Shenava FastConformer 115M، Persian-Lombalo و Shenava Rizeh v1.6 + Persian LM. متن واقعی خروجی هر کدام و جزئیات در [STATUS_FA.md](STATUS_FA.md) است.
+
+۷ مدل دیگر (Whisper Large-v3، Whisper Medium، Taraneh-WLarge، BuzzASR، Qwen3-ASR 1.7B، Taraneh-Q1.7B، C1Tech) به دلیل حجم وزن‌ها (۳ تا ۶ گیگابایت) در محیط ابری تست نشدند. آداپتور و محیط اجرای همه آن‌ها با مدل‌های تأییدشده یکی است؛ فقط وزن‌ها و در C1Tech دسترسی Gated تفاوت دارد.
+
+نکته‌های تجربه‌شده در آزمون واقعی:
+- مدل‌های Taraneh و برخی فین‌تیون‌های Whisper فایل `tokenizer.json` ندارند؛ برنامه آن را در اولین اجرا از `vocab.json` و `merges.txt` خود مدل می‌سازد (بدون اینترنت).
+- خروجی Whisper Small پایه روی نمونه فارسی ضعیف بود و با اجرای مستقیم Hugging Face Transformers هم عیناً همان متن آمد؛ این ضعف خود مدل است نه برنامه.
+- اجرای آزمایشی Whisper/Taraneh/Nava روی CPU بین ۱۲ تا ۳۰ ثانیه طول کشید؛ Qwen روی CPU حدود ۳۰ ثانیه و Nemotron حدود ۱۶ ثانیه.
+
 ## محیط‌های اجرا (Runtime)
 
 | Runtime | وابستگی‌ها | مدل‌ها |

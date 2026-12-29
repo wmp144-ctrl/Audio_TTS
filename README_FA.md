@@ -12,9 +12,9 @@
 |-----|-------|
 | کد کامل برنامه (رابط، مدیر مدل، دانلودر، اجراکننده، ۷ محیط اجرای مجزا، آداپتور واقعی برای هر ۱۸ مدل) | نوشته شده و در مخزن است |
 | تست‌های واحد (۲۴ تست: رجیستری، نرمال‌سازی متن، صدا، ویژگی‌های FastConformer، ذخیره‌سازی) | همه پاس شده‌اند |
-| نصب و اجرای واقعی روی CPU در محیط توسعه (لینوکس، بدون GPU) | ۵ مدل کامل تأیید و «آماده» شدند: Persian Zipformer، Shenava Koochik v1.0، Shenava FastConformer 115M، Persian-Lombalo و Shenava Rizeh v1.6 + LM (وضعیت دقیق در [docs/STATUS_FA.md](docs/STATUS_FA.md)) |
-| ۱۳ مدل دیگر (Whisper ×3، Qwen3 ×2، Taraneh-W ×2، Taraneh-Q ×2، BuzzASR، C1Tech، Nava، Nemotron) | کد آداپتور و مشخصات دانلودشان آماده است، اما در محیط توسعه (۴ گیگابایت رم، بدون GPU، فضای دیسک کم) دانلود و اجرا نشده‌اند؛ باید روی سیستم هدف با دکمه «نصب و آماده‌سازی» یا `scripts/check_models.py --test` آزمایش شوند |
-| رابط گرافیکی (PySide6) | فقط از نظر کامپایل و منطق بررسی شده؛ در محیط توسعه کتابخانه‌های گرافیکی سیستم موجود نبود و پنجره باز نشد |
+| نصب و اجرای واقعی روی CPU در محیط توسعه (لینوکس، بدون GPU) | ۱۱ مدل کامل تأیید و «آماده» شدند: ۵ مدل اول (Persian Zipformer، Shenava Koochik v1.0، Shenava FastConformer 115M، Persian-Lombalo، Shenava Rizeh v1.6 + LM) به علاوه Whisper Small، Nava، Taraneh-WMedium، Qwen3-ASR 0.6B، Taraneh-Q0.6B و Nemotron. همه ۷ آداپتور و همه ۷ محیط اجرا تأیید شده‌اند. متن واقعی خروجی هر مدل در [docs/STATUS_FA.md](docs/STATUS_FA.md) |
+| ۷ مدل دیگر (Whisper Large-v3، Whisper Medium، Taraneh-WLarge، BuzzASR، Qwen3-ASR 1.7B، Taraneh-Q1.7B، C1Tech) | وزن ۳ تا ۶ گیگابایتی و محدودیت دیسک/زمان محیط ابری؛ C1Tech مخزن Gated است. این‌ها همان آداپتور و محیط اجرای مدل‌های تأییدشده را به کار می‌برند | در صفحه «مدل‌ها» → «نصب و آماده‌سازی»؛ یا `.venv\Scripts\python.exe scripts\check_models.py --test --markdown report.md` |
+| رابط گرافیکی (PySide6) | در حالت headless (offscreen) ساخته و بررسی شد: هر ۳ صفحه، انتخاب صوت، فهرست ۱۸ مدل، پارامترها، نمایش نرمال‌سازی، تصاویر هر صفحه دیده شد. پنجره واقعی روی ویندوز دیده نشده است | `.venv\Scripts\python.exe main.py` روی ویندوز/دسکتاپ |
 | بیلد ویندوز (`build_windows.ps1`) و اسکریپت‌های `.ps1` | نوشته شده‌اند؛ روی ویندوز اجرا نشده‌اند |
 | WSL2 (برای Rizeh + LM) | مسیر WSL2 در کد پیاده‌سازی شده؛ روی ویندوز آزمایش نشده است |
 

@@ -42,11 +42,21 @@ foreach ($dir in @("model_registry", "requirements", "scripts", "runtimes\tinyas
     New-Item -ItemType Directory -Force -Path $dst | Out-Null
     Copy-Item -Recurse -Force (Join-Path $src "*") $dst
 }
+# The worker process runs "<runtime_env_python> -m app.core.worker", so the pure
+# Python app package must also exist next to the executable.
+$appDst = Join-Path $dist "app"
+New-Item -ItemType Directory -Force -Path $appDst | Out-Null
+Copy-Item -Recurse -Force (Join-Path $root "app\*") $appDst
+Get-ChildItem -Path $appDst -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $dist "models") | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $dist "outputs") | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $dist "environments") | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $dist "logs") | Out-Null
 Copy-Item -Force (Join-Path $root "README_FA.md") $dist
+if (Test-Path (Join-Path $root "docs")) {
+    New-Item -ItemType Directory -Force -Path (Join-Path $dist "docs") | Out-Null
+    Copy-Item -Force (Join-Path $root "docs\*") (Join-Path $dist "docs")
+}
 if (Test-Path (Join-Path $root "tools\ffmpeg")) {
     New-Item -ItemType Directory -Force -Path (Join-Path $dist "tools\ffmpeg") | Out-Null
     Copy-Item -Force (Join-Path $root "tools\ffmpeg\*") (Join-Path $dist "tools\ffmpeg")

@@ -58,6 +58,46 @@ class WslRunner:
             return True
         return bool(self.distro)
 
+    @staticmethod
+    def _run_streaming(
+        cmd: list[str],
+        cwd: str | None = None,
+        timeout: int | None = None,
+        log: callable | None = None,
+    ) -> subprocess.CompletedProcess:
+        """Run a command, stream combined output lines to ``log`` and collect them."""
+        proc = subprocess.Popen(
+            cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+            encoding="utf-8", errors="replace", bufsize=1,
+        )
+        lines: list[str] = []
+        assert proc.stdout is not None
+
+        def reader() -> None:
+            for line in proc.stdout:
+                line = line.rstrip()
+                if not line:
+                    continue
+                lines.append(line)
+                if log is not None:
+                    try:
+                        log(line)
+                    except Exception:  # noqa: BLE001
+                        pass
+
+        import threading
+
+        thread = threading.Thread(target=reader, daemon=True)
+        thread.start()
+        try:
+            code = proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+            raise
+        thread.join(timeout=5)
+        return subprocess.CompletedProcess(cmd, code, "\n".join(lines), "")
+
     def run_script(
         self,
         script_rel: str,
@@ -68,13 +108,13 @@ class WslRunner:
         args = args or []
         if not is_windows():
             cmd = ["bash", str(PROJECT_ROOT / script_rel), *args]
-            return subprocess.run(cmd, cwd=str(PROJECT_ROOT), capture_output=False, text=True, timeout=timeout)
+            return self._run_streaming(cmd, cwd=str(PROJECT_ROOT), timeout=timeout, log=log)
         if not self.distro:
             raise RuntimeError("توزیع WSL2 تنظیم نشده است. در صفحه تنظیمات نام توزیع (مثلاً Ubuntu) را وارد کنید.")
         quoted_args = " ".join("'" + a.replace("'", "'\"'\"'") + "'" for a in [f"{project_wsl_path()}/{script_rel}", *args])
         inner = f"cd '{project_wsl_path()}' && bash {quoted_args}"
         cmd = ["wsl", "-d", self.distro, "--", "bash", "-lc", inner]
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return self._run_streaming(cmd, timeout=timeout, log=log)
 
     def run_binary(self, binary_rel: str, args: list[str], timeout: int | None = None) -> subprocess.CompletedProcess:
         """Run a built binary (relative to project root) with arguments."""

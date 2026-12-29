@@ -261,12 +261,16 @@ class ModelManager:
             message = " ".join(verification.problems)
             self.state.set(model_id, status=ERROR, error=message)
             raise InstallError(message)
+        previous = self.state.get(model_id)
+        previous_status = previous.get("status", NOT_INSTALLED)
         self.state.set(model_id, status=INSTALLING, error="", progress=0.0, progress_message="اجرای آزمایشی مدل ...")
         try:
             result = self.run_trial(model, say, cancel)
         except RunCancelled:
-            self.state.set(model_id, status=NOT_INSTALLED if self.state.get(model_id).get("status") != READY else ERROR,
-                           error="آزمون توسط کاربر لغو شد.", progress=0.0, progress_message="")
+            # A cancelled re-test must not throw away an earlier Ready state.
+            self.state.set(model_id, status=previous_status if previous_status == READY else NOT_INSTALLED,
+                           error="آزمون توسط کاربر لغو شد.", progress=1.0 if previous_status == READY else 0.0,
+                           progress_message="آماده" if previous_status == READY else "")
             raise
         except InstallError as exc:
             self.state.set(model_id, status=ERROR, error=str(exc), progress=0.0, progress_message="")

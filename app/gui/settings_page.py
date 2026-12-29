@@ -135,6 +135,7 @@ class SettingsPage(QWidget):
         top.addWidget(self.btn_install_rt)
         rlay.addLayout(top)
         self.combo_runtime = QComboBox()
+        self.combo_runtime.currentIndexChanged.connect(self._show_runtime_status)
         rlay.addWidget(self.combo_runtime)
         self.lbl_runtime = QLabel("", objectName="muted")
         self.lbl_runtime.setWordWrap(True)
@@ -224,7 +225,6 @@ class SettingsPage(QWidget):
             idx = self.combo_runtime.findData(current)
             if idx >= 0:
                 self.combo_runtime.setCurrentIndex(idx)
-        self.combo_runtime.currentIndexChanged.connect(self._show_runtime_status)
         self._show_runtime_status()
 
     def _show_runtime_status(self, *_args) -> None:

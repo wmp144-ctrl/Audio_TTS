@@ -50,6 +50,46 @@ class RuntimeManager:
             return env / "Scripts" / "python.exe"
         return env / "bin" / "python"
 
+    def _base_python(self) -> list[str]:
+        """Interpreter used to create runtime virtualenvs.
+
+        From source this is the running Python. In a packaged (PyInstaller)
+        build sys.executable is the app exe, so find a system Python instead.
+        """
+        if not getattr(sys, "frozen", False):
+            return [sys.executable]
+        import shutil
+
+        override = os.environ.get("PERSIAN_ASR_PYTHON", "").strip()
+        if override and Path(override).exists():
+            return [override]
+        if is_windows():
+            launcher = shutil.which("py")
+            if launcher:
+                try:
+                    probe = subprocess.run(
+                        [launcher, "-3", "-c", "import sys;print(sys.executable)"],
+                        capture_output=True, text=True, timeout=30,
+                    )
+                    found = probe.stdout.strip()
+                    if probe.returncode == 0 and found and Path(found).exists():
+                        return [found]
+                except (OSError, subprocess.SubprocessError):
+                    pass
+            for name in ("python", "python3"):
+                found = shutil.which(name)
+                if found:
+                    return [found]
+            raise RuntimeError_(
+                "برای ساخت محیط اجرای مدل‌ها به Python 3.10 یا جدیدتر نیاز است. "
+                "Python را از python.org نصب کنید (گزینه Add python.exe to PATH) و برنامه را دوباره باز کنید."
+            )
+        for name in ("python3", "python"):
+            found = shutil.which(name)
+            if found:
+                return [found]
+        raise RuntimeError_("Python 3.10+ برای ساخت محیط اجرای مدل‌ها پیدا نشد.")
+
     def build_dir(self) -> Path:
         return runtime_build_dir()
 
@@ -146,7 +186,7 @@ class RuntimeManager:
         say(f"ساخت محیط مجازی برای «{spec.title_fa}» در {env} ...")
         env.parent.mkdir(parents=True, exist_ok=True)
         if not python.exists():
-            self._run([sys.executable, "-m", "venv", str(env)], say, f"ساخت venv برای {runtime_id} ناموفق بود")
+            self._run([*self._base_python(), "-m", "venv", str(env)], say, f"ساخت venv برای {runtime_id} ناموفق بود")
         req = PROJECT_ROOT / spec.requirements
         if not req.exists():
             raise RuntimeError_(f"فایل نیازمندی‌ها پیدا نشد: {req}")

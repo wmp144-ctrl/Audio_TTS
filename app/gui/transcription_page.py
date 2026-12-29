@@ -160,6 +160,7 @@ class TranscriptionPage(QWidget):
         self.output.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         self.output.setPlaceholderText("متن خروجی مدل اینجا نمایش داده می‌شود ...")
         self.output.setMinimumHeight(150)
+        self.output.textChanged.connect(self._refresh_normalized_view)
         olay.addWidget(self.output, 1)
 
         self.norm_view = QPlainTextEdit()
@@ -338,6 +339,8 @@ class TranscriptionPage(QWidget):
                     w.setCurrentIndex(idx)
             else:
                 w = QLineEdit(str(p.default or ""))
+            if p.type in ("int", "choice", "str"):
+                w.setMinimumWidth(170)
             if p.help_fa:
                 w.setToolTip(p.help_fa)
             self._param_widgets[p.key] = w
@@ -371,15 +374,12 @@ class TranscriptionPage(QWidget):
             return
         st = self.manager.state.status(model.id)
         if st != READY:
-            answer = QMessageBox.question(
+            QMessageBox.information(
                 self, "مدل آماده نیست",
-                f"وضعیت مدل «{model.name_fa}» برابر «{st}» است و فقط مدل‌های Ready مجاز به اجرا هستند.\n"
-                "برای نصب/آزمایش مدل به صفحه «مدل‌ها» بروید. آیا می‌خواهید ادامه دهید؟",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No,
+                f"وضعیت مدل «{model.name_fa}» برابر «{st}» است. اجرای مدل فقط در وضعیت «Ready» (پس از نصب و آزمون موفق) مجاز است.\n"
+                "برای نصب و آزمایش مدل به صفحه «مدل‌ها» بروید.",
             )
-            if answer != QMessageBox.StandardButton.Yes:
-                return
+            return
         params = self._collect_params()
         self.btn_start.setEnabled(False)
         self.btn_cancel.setEnabled(True)
@@ -433,13 +433,17 @@ class TranscriptionPage(QWidget):
     def _current_text(self) -> str:
         return self.output.toPlainText()
 
-    def _update_normalized_view(self) -> None:
+    def _update_normalized_view(self, *_args) -> None:
         show = self.chk_norm.isChecked()
         self.norm_view.setVisible(show)
-        if show:
-            self.norm_view.setPlainText(normalize_persian_chars(self.output.toPlainText()))
+        self._refresh_normalized_view()
         self.settings.set("normalize_text", show)
         self.settings.save()
+
+    def _refresh_normalized_view(self) -> None:
+        """Keep the read-only normalized view in sync with the editable raw text."""
+        if self.chk_norm.isChecked():
+            self.norm_view.setPlainText(normalize_persian_chars(self.output.toPlainText()))
 
     def _copy_text(self) -> None:
         from PySide6.QtWidgets import QApplication
